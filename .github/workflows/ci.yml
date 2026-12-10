@@ -96,6 +96,24 @@ jobs:
             > readme-assets/recommend.txt
           cp uv.lock readme-assets/uv.lock
           cat readme-assets/*.txt
+      - name: Capture API responses for the README
+        run: |
+          STAYPRICER_DB=/tmp/readme.db uv run staypricer serve --port 8000 &
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -fsS -X POST http://127.0.0.1:8000/quote \
+            -H 'content-type: application/json' \
+            -d '{"room_type": "standard", "stay_date": "2026-04-30", "as_of": "2026-04-20",
+                 "rooms_booked": 4, "competitor_median": 900000, "current_price": 650000}' \
+            | jq . > readme-assets/api-quote.json
+          curl -fsS -X POST http://127.0.0.1:8000/recommendations \
+            -H 'content-type: application/json' \
+            -d '{"room_type": "standard", "stay_date": "2026-04-30", "as_of": "2026-04-20",
+                 "rooms_booked": 4, "competitor_median": 900000, "current_price": 650000}' \
+            | jq . > readme-assets/api-record.json
+          curl -fsS -X POST http://127.0.0.1:8000/recommendations/1/override \
+            -H 'content-type: application/json' -d '{"price": 790000, "note": "regulars"}' \
+            | jq . > readme-assets/api-override.json
+          cat readme-assets/api-*.json
       - uses: actions/upload-artifact@v7
         with:
           name: readme-assets
