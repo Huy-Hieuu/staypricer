@@ -143,7 +143,7 @@ docker run --rm staypricer staypricer demo                         # or the CLI 
 ## Using the CLI
 
 ```bash
-# Price a long weekend: 30/8 is the eve of the 2/9 holidays
+# Price the 2/9 National Day long weekend
 uv run staypricer recommend --date 2026-08-30 --nights 4 --as-of 2026-08-15
 
 # Price one night with your own numbers and see why
