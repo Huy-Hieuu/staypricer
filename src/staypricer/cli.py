@@ -542,7 +542,7 @@ def charts(
 @app.command()
 def rules(config_path: ConfigOption = None) -> None:
     """Show which pricing rules are active and their version."""
-    from staypricer.rules import FACTORS, PricingRules
+    from staypricer.rule_engine import FACTORS, PricingRules
 
     config = load_config(config_path)
     loaded = PricingRules.load(config.pricing.rules_file)

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from staypricer.rules import FACTORS, PricingRules, RulesError
+from staypricer.rule_engine import FACTORS, PricingRules, RulesError
 
 NEUTRAL: dict[str, Any] = {
     "base_rate": 1000,

@@ -19,7 +19,7 @@ from staypricer.config import PropertyConfig, RoomType
 from staypricer.engine import PricingEngine
 from staypricer.forecast import SeasonalBaselineForecaster
 from staypricer.models import PricingRequest
-from staypricer.rules import PricingRules
+from staypricer.rule_engine import PricingRules
 from staypricer.synthetic import SimulationResult, StaticPolicy, SyntheticMarket, simulate
 
 MonthKey = tuple[int, int]

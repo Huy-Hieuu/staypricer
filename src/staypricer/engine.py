@@ -20,7 +20,7 @@ from staypricer.forecast import (
     load_bookings_csv,
 )
 from staypricer.models import PriceStep, PricingRequest, Recommendation
-from staypricer.rules import FactorResult, PricingRules
+from staypricer.rule_engine import FactorResult, PricingRules
 from staypricer.synthetic import StaticPolicy, SyntheticMarket, simulate
 
 # The bundled sample property learns its forecast from a synthetic year of static-price sales.
