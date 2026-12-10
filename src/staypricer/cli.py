@@ -255,7 +255,7 @@ def demo(config_path: ConfigOption = None) -> None:
         report = run_backtest(config, BACKTEST_START, BACKTEST_END)
     console.print(backtest_table(report))
     console.print(
-        "\nNext: [bold]staypricer recommend --date 2026-08-30 --nights 4[/] · "
+        "\nNext: [bold]staypricer recommend --date 2026-08-30 --nights 4 --as-of 2026-08-15[/] · "
         "[bold]staypricer serve[/] (API docs at http://127.0.0.1:8000/docs)"
     )
 

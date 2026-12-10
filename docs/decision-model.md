@@ -48,7 +48,7 @@ After the factors, the owner's limits apply in this order:
 1. **Max daily change**: the new price stays within ±`max_daily_change` of the price currently published for that night.
    A night with no published price yet is not limited.
 2. **Floor and ceiling**: hard limits per room type.
-3. **Rounding** to `round_to` (10,000 VND by default), without leaving the floor/ceiling.
+3. **Rounding** to `round_to` (10,000 VND by default), without leaving the allowed range, so rounding never breaks a limit.
 
 Both show up in the explanation as their own steps, so the total still adds up.
 
