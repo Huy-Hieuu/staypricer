@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: true
-      - run: uv sync --extra dev
+      - run: uv sync --locked --extra dev
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
@@ -39,7 +39,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
-      - run: uv sync --extra dev
+      - run: uv sync --locked --extra dev
       - run: uv run pytest --cov --cov-report=term-missing
 
   quickstart:
@@ -50,8 +50,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
-      - run: uv run staypricer demo
-      - run: uv run staypricer recommend --market examples/market_snapshot.csv --as-of 2026-04-20
+      - run: uv run --locked staypricer demo
+      - run: uv run --locked staypricer recommend --market examples/market_snapshot.csv --as-of 2026-04-20
 
   docker:
     name: Docker image
@@ -82,8 +82,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
-      - run: uv lock
-      - run: uv sync --extra charts
+      - run: uv sync --locked --extra charts
       - run: uv run staypricer charts --out readme-assets/images
       - name: Capture CLI output for the README
         env:
@@ -94,7 +93,6 @@ jobs:
           uv run staypricer backtest --json > readme-assets/backtest.json
           uv run staypricer recommend --date 2026-04-30 --as-of 2026-04-20 --room-type standard \
             > readme-assets/recommend.txt
-          cp uv.lock readme-assets/uv.lock
           cat readme-assets/*.txt
       - name: Capture API responses for the README
         run: |

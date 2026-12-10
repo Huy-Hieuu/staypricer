@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Query, Request
@@ -55,16 +57,24 @@ def create_app(
     if engine is None:
         config = load_config(config_path or os.environ.get("STAYPRICER_CONFIG") or None)
         engine = build_engine(config)
+    owns_store = store is None
     if store is None:
         store = DecisionStore(db_path or os.environ.get("STAYPRICER_DB", "staypricer.db"))
     pricing = engine
     decisions = store
     config = pricing.config
 
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        if owns_store:
+            decisions.close()
+
     app = FastAPI(
         title="staypricer",
         version=__version__,
         summary="Explainable nightly-rate recommendations for small hotels and homestays.",
+        lifespan=lifespan,
     )
 
     @app.exception_handler(PricingError)

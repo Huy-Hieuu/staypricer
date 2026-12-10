@@ -21,7 +21,7 @@ from staypricer.approval import (
     RecordedRecommendation,
 )
 from staypricer.backtest import BacktestReport, run_backtest
-from staypricer.config import PropertyConfig, UnknownRoomTypeError, load_config
+from staypricer.config import PropertyConfig, RoomType, UnknownRoomTypeError, load_config
 from staypricer.engine import PricingEngine, PricingError, build_engine
 from staypricer.market_csv import load_market_csv
 from staypricer.models import PricingRequest, Recommendation
@@ -220,7 +220,13 @@ def demo(config_path: ConfigOption = None) -> None:
     config = load_config(config_path)
     engine = _engine(config)
     market = SyntheticMarket(config, engine.calendar)
-    store = DecisionStore()
+    with DecisionStore() as store:
+        rows_by_room = [
+            (room, _record_demo_nights(engine, market, store, config, room))
+            for room in config.room_types
+        ]
+        pending = len(store.find(DecisionStatus.PENDING))
+        applied = len(store.find(DecisionStatus.AUTO_APPLIED))
     console.print(
         Panel.fit(
             f"[bold]{config.property.name}[/] · {config.property.city} · "
@@ -231,21 +237,15 @@ def demo(config_path: ConfigOption = None) -> None:
             title_align="left",
         )
     )
-    explained: Recommendation | None = None
-    for room in config.room_types:
-        rows: list[tuple[Recommendation, DecisionStatus | None]] = []
-        for offset in range(DEMO_NIGHTS):
-            stay_date = DEMO_FIRST_NIGHT + timedelta(days=offset)
-            recommendation = engine.recommend(market.pricing_request(room, stay_date, DEMO_AS_OF))
-            recorded = store.record(recommendation, config.pricing.auto_apply_band)
-            rows.append((recommendation, recorded.status))
-            if (stay_date, room.id) == DEMO_EXPLAIN:
-                explained = recommendation
+    for room, rows in rows_by_room:
         console.print(recommendations_table(room.name, config, rows))
-    if explained is not None:
-        console.print(explanation_panel(explained, config))
-    pending = len(store.find(DecisionStatus.PENDING))
-    applied = len(store.find(DecisionStatus.AUTO_APPLIED))
+    explained = next(
+        recommendation
+        for _, rows in rows_by_room
+        for recommendation, _ in rows
+        if (recommendation.stay_date, recommendation.room_type) == DEMO_EXPLAIN
+    )
+    console.print(explanation_panel(explained, config))
     console.print(
         f"{applied} recommendations moved the price by "
         f"{config.pricing.auto_apply_band:.0%} or less "
@@ -258,6 +258,22 @@ def demo(config_path: ConfigOption = None) -> None:
         "\nNext: [bold]staypricer recommend --date 2026-08-30 --nights 4 --as-of 2026-08-15[/] · "
         "[bold]staypricer serve[/] (API docs at http://127.0.0.1:8000/docs)"
     )
+
+
+def _record_demo_nights(
+    engine: PricingEngine,
+    market: SyntheticMarket,
+    store: DecisionStore,
+    config: PropertyConfig,
+    room: RoomType,
+) -> list[tuple[Recommendation, DecisionStatus | None]]:
+    rows: list[tuple[Recommendation, DecisionStatus | None]] = []
+    for offset in range(DEMO_NIGHTS):
+        stay_date = DEMO_FIRST_NIGHT + timedelta(days=offset)
+        recommendation = engine.recommend(market.pricing_request(room, stay_date, DEMO_AS_OF))
+        recorded = store.record(recommendation, config.pricing.auto_apply_band)
+        rows.append((recommendation, recorded.status))
+    return rows
 
 
 @app.command()
@@ -331,8 +347,10 @@ def recommend(
     statuses: list[DecisionStatus | None] = [None] * len(recommendations)
     recorded: list[RecordedRecommendation] = []
     if record:
-        store = DecisionStore(db)
-        recorded = [store.record(rec, config.pricing.auto_apply_band) for rec in recommendations]
+        with DecisionStore(db) as store:
+            recorded = [
+                store.record(rec, config.pricing.auto_apply_band) for rec in recommendations
+            ]
         statuses = [item.status for item in recorded]
 
     if as_json:
@@ -429,7 +447,8 @@ def decisions(
 ) -> None:
     """List recorded recommendations and the decisions on them."""
     config = load_config(config_path)
-    items = DecisionStore(db).find(status)
+    with DecisionStore(db) as store:
+        items = store.find(status)
     if not items:
         console.print(
             "No recommendations recorded yet. Try: staypricer recommend --date ... --record"
@@ -445,11 +464,11 @@ def pending(db: DbOption = Path("staypricer.db"), config_path: ConfigOption = No
 
 
 def _decide(action: str, recommendation_id: int, db: Path, **kwargs: object) -> None:
-    store = DecisionStore(db)
-    try:
-        item: RecordedRecommendation = getattr(store, action)(recommendation_id, **kwargs)
-    except (DecisionError, RecommendationNotFoundError) as exc:
-        raise _fail(str(exc)) from exc
+    with DecisionStore(db) as store:
+        try:
+            item: RecordedRecommendation = getattr(store, action)(recommendation_id, **kwargs)
+        except (DecisionError, RecommendationNotFoundError) as exc:
+            raise _fail(str(exc)) from exc
     console.print(
         f"Recommendation {item.id} {STATUS_STYLE[item.status]}: "
         f"final price {money(item.final_price)}"

@@ -7,6 +7,7 @@ import threading
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
+from typing import Self
 
 from pydantic import BaseModel
 
@@ -88,6 +89,12 @@ class DecisionStore:
 
     def close(self) -> None:
         self._db.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
     def record(
         self, recommendation: Recommendation, auto_apply_band: float

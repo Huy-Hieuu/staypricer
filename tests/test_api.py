@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,8 +13,9 @@ HOLIDAY = {"room_type": "standard", "stay_date": "2026-04-30", "as_of": "2026-04
 
 
 @pytest.fixture
-def client(engine: PricingEngine) -> TestClient:
-    return TestClient(create_app(engine=engine, store=DecisionStore()))
+def client(engine: PricingEngine) -> Iterator[TestClient]:
+    with DecisionStore() as store:
+        yield TestClient(create_app(engine=engine, store=store))
 
 
 def test_health(client: TestClient) -> None:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
@@ -31,8 +32,9 @@ def recommend(engine: PricingEngine, current_price: int | None) -> Recommendatio
 
 
 @pytest.fixture
-def store() -> DecisionStore:
-    return DecisionStore()
+def store() -> Iterator[DecisionStore]:
+    with DecisionStore() as store:
+        yield store
 
 
 @pytest.mark.parametrize(
@@ -112,12 +114,11 @@ def test_invalid_decisions(engine: PricingEngine, store: DecisionStore) -> None:
 
 def test_find_by_status_and_persistence(engine: PricingEngine, tmp_path: Path) -> None:
     path = tmp_path / "decisions" / "staypricer.db"
-    store = DecisionStore(path)
-    store.record(recommend(engine, 720_000), BAND)
-    pending = store.record(recommend(engine, 650_000), BAND)
-    store.close()
+    with DecisionStore(path) as store:
+        store.record(recommend(engine, 720_000), BAND)
+        pending = store.record(recommend(engine, 650_000), BAND)
 
-    reopened = DecisionStore(path)
-    assert [item.id for item in reopened.find(DecisionStatus.PENDING)] == [pending.id]
-    assert len(reopened.find()) == 2
-    assert reopened.get(pending.id).recommendation == pending.recommendation
+    with DecisionStore(path) as reopened:
+        assert [item.id for item in reopened.find(DecisionStatus.PENDING)] == [pending.id]
+        assert len(reopened.find()) == 2
+        assert reopened.get(pending.id).recommendation == pending.recommendation
