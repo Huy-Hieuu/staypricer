@@ -1,0 +1,391 @@
+{
+  "nodes": [
+    {
+      "id": "request",
+      "type": "inputNode",
+      "name": "Request",
+      "position": { "x": 80, "y": 240 },
+      "content": { "schema": "" }
+    },
+    {
+      "id": "season",
+      "type": "decisionTableNode",
+      "name": "Season",
+      "position": { "x": 360, "y": 240 },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [{ "id": "season_month", "name": "Month of stay", "field": "month" }],
+        "outputs": [
+          { "id": "season_factor_out", "name": "Season factor", "field": "season_factor" },
+          { "id": "season_reason_out", "name": "Reason", "field": "season_reason" }
+        ],
+        "rules": [
+          {
+            "_id": "season_dry",
+            "season_month": ">= 1 and <= 4",
+            "season_factor_out": "1.10",
+            "season_reason_out": "'Dry season: peak beach weather'"
+          },
+          {
+            "_id": "season_shoulder",
+            "season_month": "5",
+            "season_factor_out": "1.00",
+            "season_reason_out": "'Shoulder month'"
+          },
+          {
+            "_id": "season_summer",
+            "season_month": ">= 6 and <= 8",
+            "season_factor_out": "1.15",
+            "season_reason_out": "'Summer school holidays'"
+          },
+          {
+            "_id": "season_rainy",
+            "season_month": ">= 9 and <= 11",
+            "season_factor_out": "0.85",
+            "season_reason_out": "'Rainy low season'"
+          },
+          {
+            "_id": "season_year_end",
+            "season_month": "",
+            "season_factor_out": "1.05",
+            "season_reason_out": "'Year-end holidays'"
+          }
+        ],
+        "passThrough": true,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "weekday",
+      "type": "decisionTableNode",
+      "name": "Weekday",
+      "position": { "x": 640, "y": 240 },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [{ "id": "weekday_day", "name": "Night of", "field": "day_of_week" }],
+        "outputs": [
+          { "id": "weekday_factor_out", "name": "Weekday factor", "field": "weekday_factor" },
+          { "id": "weekday_reason_out", "name": "Reason", "field": "weekday_reason" }
+        ],
+        "rules": [
+          {
+            "_id": "weekday_fri",
+            "weekday_day": "'fri'",
+            "weekday_factor_out": "1.15",
+            "weekday_reason_out": "'Friday night: weekend getaway demand'"
+          },
+          {
+            "_id": "weekday_sat",
+            "weekday_day": "'sat'",
+            "weekday_factor_out": "1.25",
+            "weekday_reason_out": "'Saturday night: strongest night of the week'"
+          },
+          {
+            "_id": "weekday_other",
+            "weekday_day": "",
+            "weekday_factor_out": "0.92",
+            "weekday_reason_out": "'Weeknight'"
+          }
+        ],
+        "passThrough": true,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "event",
+      "type": "decisionTableNode",
+      "name": "Holidays",
+      "position": { "x": 920, "y": 240 },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [{ "id": "event_kind", "name": "Event", "field": "event" }],
+        "outputs": [
+          { "id": "event_factor_out", "name": "Holiday factor", "field": "event_factor" },
+          { "id": "event_reason_out", "name": "Reason", "field": "event_reason" }
+        ],
+        "rules": [
+          {
+            "_id": "event_tet",
+            "event_kind": "'tet'",
+            "event_factor_out": "1.40",
+            "event_reason_out": "'Tet holiday night'"
+          },
+          {
+            "_id": "event_holiday",
+            "event_kind": "'holiday'",
+            "event_factor_out": "1.30",
+            "event_reason_out": "'Public holiday night'"
+          },
+          {
+            "_id": "event_eve",
+            "event_kind": "'holiday_eve'",
+            "event_factor_out": "1.20",
+            "event_reason_out": "'Night before a public holiday'"
+          },
+          {
+            "_id": "event_none",
+            "event_kind": "",
+            "event_factor_out": "1.00",
+            "event_reason_out": "'No holiday'"
+          }
+        ],
+        "passThrough": true,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "occupancy",
+      "type": "decisionTableNode",
+      "name": "Occupancy",
+      "position": { "x": 1200, "y": 240 },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          { "id": "occupancy_share", "name": "Share of rooms booked", "field": "occupancy" }
+        ],
+        "outputs": [
+          { "id": "occupancy_factor_out", "name": "Occupancy factor", "field": "occupancy_factor" },
+          { "id": "occupancy_reason_out", "name": "Reason", "field": "occupancy_reason" }
+        ],
+        "rules": [
+          {
+            "_id": "occupancy_almost_full",
+            "occupancy_share": ">= 0.85",
+            "occupancy_factor_out": "1.12",
+            "occupancy_reason_out": "'Almost full: few rooms left'"
+          },
+          {
+            "_id": "occupancy_filling",
+            "occupancy_share": ">= 0.65",
+            "occupancy_factor_out": "1.05",
+            "occupancy_reason_out": "'Filling up'"
+          },
+          {
+            "_id": "occupancy_open",
+            "occupancy_share": "",
+            "occupancy_factor_out": "1.00",
+            "occupancy_reason_out": "'Plenty of rooms left'"
+          }
+        ],
+        "passThrough": true,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "pace",
+      "type": "decisionTableNode",
+      "name": "Booking pace",
+      "position": { "x": 1480, "y": 240 },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          { "id": "pace_ratio", "name": "Booked vs forecast so far", "field": "pace" }
+        ],
+        "outputs": [
+          { "id": "pace_factor_out", "name": "Pace factor", "field": "pace_factor" },
+          { "id": "pace_reason_out", "name": "Reason", "field": "pace_reason" }
+        ],
+        "rules": [
+          {
+            "_id": "pace_far_ahead",
+            "pace_ratio": ">= 1.5",
+            "pace_factor_out": "1.10",
+            "pace_reason_out": "'Bookings far ahead of forecast'"
+          },
+          {
+            "_id": "pace_ahead",
+            "pace_ratio": ">= 1.15",
+            "pace_factor_out": "1.05",
+            "pace_reason_out": "'Bookings ahead of forecast'"
+          },
+          {
+            "_id": "pace_on_track",
+            "pace_ratio": ">= 0.85",
+            "pace_factor_out": "1.00",
+            "pace_reason_out": "'Bookings on forecast'"
+          },
+          {
+            "_id": "pace_behind",
+            "pace_ratio": ">= 0.5",
+            "pace_factor_out": "0.95",
+            "pace_reason_out": "'Bookings behind forecast'"
+          },
+          {
+            "_id": "pace_far_behind",
+            "pace_ratio": "",
+            "pace_factor_out": "0.90",
+            "pace_reason_out": "'Bookings far behind forecast'"
+          }
+        ],
+        "passThrough": true,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "lead_time",
+      "type": "decisionTableNode",
+      "name": "Lead time",
+      "position": { "x": 1760, "y": 240 },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          { "id": "lead_days_in", "name": "Days before arrival", "field": "lead_days" },
+          { "id": "lead_occupancy_in", "name": "Share of rooms booked", "field": "occupancy" }
+        ],
+        "outputs": [
+          { "id": "lead_time_factor_out", "name": "Lead-time factor", "field": "lead_time_factor" },
+          { "id": "lead_time_reason_out", "name": "Reason", "field": "lead_time_reason" }
+        ],
+        "rules": [
+          {
+            "_id": "lead_last_minute",
+            "lead_days_in": "<= 1",
+            "lead_occupancy_in": "< 0.5",
+            "lead_time_factor_out": "0.88",
+            "lead_time_reason_out": "'Last minute with empty rooms'"
+          },
+          {
+            "_id": "lead_close_in",
+            "lead_days_in": "<= 3",
+            "lead_occupancy_in": "< 0.5",
+            "lead_time_factor_out": "0.94",
+            "lead_time_reason_out": "'Close to arrival with empty rooms'"
+          },
+          {
+            "_id": "lead_normal",
+            "lead_days_in": "",
+            "lead_occupancy_in": "",
+            "lead_time_factor_out": "1.00",
+            "lead_time_reason_out": "'Normal booking window'"
+          }
+        ],
+        "passThrough": true,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "market_position",
+      "type": "expressionNode",
+      "name": "Market position",
+      "position": { "x": 2040, "y": 240 },
+      "content": {
+        "expressions": [
+          {
+            "id": "rules_version_expr",
+            "key": "rules_version",
+            "value": "'2026.12.0'"
+          },
+          {
+            "id": "pre_market_price_expr",
+            "key": "pre_market_price",
+            "value": "base_rate * season_factor * weekday_factor * event_factor * occupancy_factor * pace_factor * lead_time_factor"
+          },
+          {
+            "id": "market_gap_expr",
+            "key": "market_gap",
+            "value": "competitor_median / (base_rate * season_factor * weekday_factor * event_factor * occupancy_factor * pace_factor * lead_time_factor) - 1"
+          }
+        ],
+        "passThrough": true,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "competitor",
+      "type": "decisionTableNode",
+      "name": "Competitors",
+      "position": { "x": 2320, "y": 240 },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          { "id": "competitor_known", "name": "Have competitor prices", "field": "has_competitor" },
+          { "id": "competitor_gap", "name": "Market median vs our price", "field": "market_gap" }
+        ],
+        "outputs": [
+          { "id": "competitor_factor_out", "name": "Competitor factor", "field": "competitor_factor" },
+          { "id": "competitor_reason_out", "name": "Reason", "field": "competitor_reason" }
+        ],
+        "rules": [
+          {
+            "_id": "competitor_missing",
+            "competitor_known": "false",
+            "competitor_gap": "",
+            "competitor_factor_out": "1.00",
+            "competitor_reason_out": "'No competitor data'"
+          },
+          {
+            "_id": "competitor_far_below",
+            "competitor_known": "",
+            "competitor_gap": "> 0.4",
+            "competitor_factor_out": "1.20",
+            "competitor_reason_out": "'Far below market median: move up (capped)'"
+          },
+          {
+            "_id": "competitor_below",
+            "competitor_known": "",
+            "competitor_gap": ">= 0.05",
+            "competitor_factor_out": "1 + 0.5 * market_gap",
+            "competitor_reason_out": "'Below market median: move halfway up'"
+          },
+          {
+            "_id": "competitor_in_line",
+            "competitor_known": "",
+            "competitor_gap": "> -0.05",
+            "competitor_factor_out": "1.00",
+            "competitor_reason_out": "'In line with market median'"
+          },
+          {
+            "_id": "competitor_above",
+            "competitor_known": "",
+            "competitor_gap": ">= -0.3",
+            "competitor_factor_out": "1 + 0.5 * market_gap",
+            "competitor_reason_out": "'Above market median: move halfway down'"
+          },
+          {
+            "_id": "competitor_far_above",
+            "competitor_known": "",
+            "competitor_gap": "",
+            "competitor_factor_out": "0.85",
+            "competitor_reason_out": "'Far above market median: move down (capped)'"
+          }
+        ],
+        "passThrough": true,
+        "inputField": null,
+        "outputPath": null,
+        "executionMode": "single"
+      }
+    },
+    {
+      "id": "response",
+      "type": "outputNode",
+      "name": "Response",
+      "position": { "x": 2600, "y": 240 },
+      "content": { "schema": "" }
+    }
+  ],
+  "edges": [
+    { "id": "e_request_season", "type": "edge", "sourceId": "request", "targetId": "season" },
+    { "id": "e_season_weekday", "type": "edge", "sourceId": "season", "targetId": "weekday" },
+    { "id": "e_weekday_event", "type": "edge", "sourceId": "weekday", "targetId": "event" },
+    { "id": "e_event_occupancy", "type": "edge", "sourceId": "event", "targetId": "occupancy" },
+    { "id": "e_occupancy_pace", "type": "edge", "sourceId": "occupancy", "targetId": "pace" },
+    { "id": "e_pace_lead", "type": "edge", "sourceId": "pace", "targetId": "lead_time" },
+    { "id": "e_lead_market", "type": "edge", "sourceId": "lead_time", "targetId": "market_position" },
+    { "id": "e_market_competitor", "type": "edge", "sourceId": "market_position", "targetId": "competitor" },
+    { "id": "e_competitor_response", "type": "edge", "sourceId": "competitor", "targetId": "response" }
+  ]
+}

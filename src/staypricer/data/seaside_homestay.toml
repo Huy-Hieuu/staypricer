@@ -1,0 +1,35 @@
+# Seaside Homestay: a fictional 10-room homestay in Vung Tau, Vietnam.
+# All numbers are illustrative; prices are in VND per room per night.
+
+[property]
+id = "seaside-homestay"
+name = "Seaside Homestay"
+city = "Vung Tau"
+country = "VN"        # public holidays (including Tet) come from this country
+currency = "VND"
+
+[pricing]
+# rules_file = "my_rules.jdm.json"   # uncomment to use your own decision graph
+round_to = 10000                     # round recommendations to 10,000 VND
+auto_apply_band = 0.10               # changes of 10% or less apply automatically
+
+[forecast]
+# history_file = "bookings.csv"      # your past bookings; without it a synthetic history is used
+
+[[room_types]]
+id = "standard"
+name = "Standard Double"
+rooms = 6
+base_rate = 650000
+floor = 450000
+ceiling = 1500000
+max_daily_change = 0.25
+
+[[room_types]]
+id = "family"
+name = "Sea View Family"
+rooms = 4
+base_rate = 1100000
+floor = 800000
+ceiling = 2500000
+max_daily_change = 0.25
