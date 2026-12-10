@@ -115,8 +115,10 @@ def recommendations_table(
     title: str, config: PropertyConfig, rows: list[tuple[Recommendation, DecisionStatus | None]]
 ) -> Table:
     table = Table(title=title, title_justify="left", title_style="bold", header_style="bold")
+    show_room = len({recommendation.room_type for recommendation, _ in rows}) > 1
     table.add_column("Night")
-    table.add_column("Room")
+    if show_room:
+        table.add_column("Room")
     table.add_column("Holiday")
     table.add_column("Booked", justify="right")
     table.add_column("Market", justify="right")
@@ -133,9 +135,10 @@ def recommendations_table(
             if recommendation.signals["event"] != "none"
             else ""
         )
-        cells = [
-            _night(recommendation.stay_date),
-            room.name,
+        cells = [_night(recommendation.stay_date)]
+        if show_room:
+            cells.append(room.name)
+        cells += [
             str(event or ""),
             f"{booked}/{room.rooms}",
             money(recommendation.signals["competitor_median"]),  # type: ignore[arg-type]
@@ -177,11 +180,10 @@ def explanation_panel(recommendation: Recommendation, config: PropertyConfig) ->
 
 def backtest_table(report: BacktestReport) -> Table:
     table = Table(
-        title=(
-            f"Backtest: {report.property_name}, {report.start} to {report.end} "
-            f"({report.rooms} rooms, synthetic demand)"
-        ),
+        title=f"Backtest: {report.property_name}, {report.start} to {report.end}",
+        caption=f"{report.rooms} rooms · synthetic demand · same guests for both policies",
         title_justify="left",
+        caption_justify="left",
         title_style="bold",
         header_style="bold",
     )

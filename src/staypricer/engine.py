@@ -43,13 +43,18 @@ def booking_pace(rooms_booked: int, expected_rooms_now: float) -> float:
     return round(min(rooms_booked / max(expected_rooms_now, 1.0), 3.0), 3)
 
 
-def round_price(value: float, step: int, floor: int, ceiling: int) -> int:
-    """Round to the nearest `step`, staying inside the owner's floor and ceiling."""
+def round_price(value: float, step: int, lower: float, upper: float) -> int:
+    """Round to the nearest `step` without leaving the allowed range [lower, upper].
+
+    If no multiple of `step` fits in the range, the price is kept unrounded.
+    """
     rounded = math.floor(value / step + 0.5) * step
-    if rounded < floor:
-        rounded = math.ceil(floor / step) * step
-    if rounded > ceiling:
-        rounded = math.floor(ceiling / step) * step
+    if rounded < lower:
+        rounded = math.ceil(lower / step) * step
+    if rounded > upper:
+        rounded = math.floor(upper / step) * step
+    if not lower <= rounded <= upper:
+        return round(value)
     return int(rounded)
 
 
@@ -117,7 +122,8 @@ class PricingEngine:
             )
             shown = after
 
-        guarded, notes = _apply_guardrails(running, room, request.current_price)
+        lower, upper = price_limits(room, request.current_price)
+        guarded, note = _clamp(running, room, request.current_price, lower, upper)
         guarded_shown = round(guarded)
         steps.append(
             PriceStep(
@@ -126,10 +132,10 @@ class PricingEngine:
                 multiplier=None,
                 amount=guarded_shown - shown,
                 price_after=guarded_shown,
-                reason="; ".join(notes) if notes else "Within owner limits",
+                reason=note,
             )
         )
-        price = round_price(guarded, self.config.pricing.round_to, room.floor, room.ceiling)
+        price = round_price(guarded, self.config.pricing.round_to, lower, upper)
         steps.append(
             PriceStep(
                 factor="rounding",
@@ -198,26 +204,31 @@ class PricingEngine:
                 return ""
 
 
-def _apply_guardrails(
-    price: float, room: RoomType, current_price: int | None
-) -> tuple[float, list[str]]:
-    notes: list[str] = []
+def price_limits(room: RoomType, current_price: int | None) -> tuple[float, float]:
+    """The allowed price range: floor/ceiling, narrowed by the max daily change.
+
+    The floor and ceiling always win over the daily-change band.
+    """
+    lower, upper = float(room.floor), float(room.ceiling)
     if current_price is not None:
-        highest = current_price * (1 + room.max_daily_change)
-        lowest = current_price * (1 - room.max_daily_change)
-        if price > highest:
-            price = highest
-            notes.append(f"Capped at +{room.max_daily_change:.0%} vs current {current_price:,}")
-        elif price < lowest:
-            price = lowest
-            notes.append(f"Capped at -{room.max_daily_change:.0%} vs current {current_price:,}")
-    if price > room.ceiling:
-        price = float(room.ceiling)
-        notes.append(f"Owner ceiling {room.ceiling:,}")
-    elif price < room.floor:
-        price = float(room.floor)
-        notes.append(f"Owner floor {room.floor:,}")
-    return price, notes
+        lower = min(max(lower, current_price * (1 - room.max_daily_change)), upper)
+        upper = max(min(upper, current_price * (1 + room.max_daily_change)), lower)
+    return lower, upper
+
+
+def _clamp(
+    price: float, room: RoomType, current_price: int | None, lower: float, upper: float
+) -> tuple[float, str]:
+    change = f"{room.max_daily_change:.0%} vs current {current_price or 0:,}"
+    if price > upper:
+        if upper == room.ceiling:
+            return upper, f"Owner ceiling {room.ceiling:,}"
+        return upper, f"Capped at +{change}"
+    if price < lower:
+        if lower == room.floor:
+            return lower, f"Owner floor {room.floor:,}"
+        return lower, f"Capped at -{change}"
+    return price, "Within owner limits"
 
 
 def build_forecaster(

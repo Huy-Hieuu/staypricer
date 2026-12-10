@@ -63,6 +63,18 @@ def test_max_daily_change_caps_the_move(engine: PricingEngine) -> None:
     assert_explains_itself(recommendation)
 
 
+def test_rounding_never_breaks_the_daily_change_cap(engine: PricingEngine) -> None:
+    # Family room: +25% vs 1,100,000 caps at 1,375,000; the nearest 10,000 (1,380,000) would
+    # exceed the cap, so the price rounds down instead.
+    recommendation = engine.recommend(
+        request(room_type="family", rooms_booked=4, current_price=1_100_000)
+    )
+
+    assert recommendation.price == 1_370_000
+    assert recommendation.change_pct == pytest.approx(24.5)
+    assert_explains_itself(recommendation)
+
+
 def test_floor_protects_a_quiet_night(engine: PricingEngine) -> None:
     recommendation = engine.recommend(
         request(
@@ -125,13 +137,14 @@ def test_booking_pace(booked: int, expected_now: float, pace: float) -> None:
 
 
 @pytest.mark.parametrize(
-    ("value", "floor", "ceiling", "expected"),
+    ("value", "lower", "upper", "expected"),
     [
         (774_999, 450_000, 1_500_000, 770_000),
         (775_000, 450_000, 1_500_000, 780_000),
-        (451_000, 455_000, 1_500_000, 460_000),  # nearest step is below the floor
-        (1_499_000, 450_000, 1_495_000, 1_490_000),  # nearest step is above the ceiling
+        (451_000, 455_000, 1_500_000, 460_000),  # nearest step is below the range
+        (1_499_000, 450_000, 1_495_000, 1_490_000),  # nearest step is above the range
+        (452_000, 451_000, 455_000, 452_000),  # no step fits: keep the exact price
     ],
 )
-def test_round_price(value: float, floor: int, ceiling: int, expected: int) -> None:
-    assert round_price(value, 10_000, floor, ceiling) == expected
+def test_round_price(value: float, lower: int, upper: int, expected: int) -> None:
+    assert round_price(value, 10_000, lower, upper) == expected
